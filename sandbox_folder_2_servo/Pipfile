@@ -4,8 +4,8 @@ verify_ssl = true
 name = "pypi"
 
 [packages]
-scons = "==4.1.0"
-lbuild = "*"
+scons = "==3.1.2"
+lbuild = "==1.20.0"
 pyelftools = "*"
 pywin32 = { version = "*", markers = "sys_platform == 'win32'" }
 

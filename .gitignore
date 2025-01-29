@@ -1,7 +1,7 @@
 *.pyc
 
-template-project/build
-template-project/Pipfile.lock
+azurebot_taproot_gen-project/build
+azurebot_taproot_gen-project/Pipfile.lock
 project.xml.log
 
 .vscode/.cortex-debug.peripherals.state.json
@@ -14,3 +14,13 @@ gcov-result
 docs/_build
 docs/api
 docs/doxyoutput
+
+# User added.
+taproot
+taproot-scripts/
+template-project/
+docs/taproot_docs
+*/build/
+*/Pipfile.lock
+# For vim sessions.
+*.sw*
