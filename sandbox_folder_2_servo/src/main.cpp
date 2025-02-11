@@ -23,6 +23,26 @@
 #include "drivers_singleton.hpp"
 
 static constexpr uint32_t LED_BLINK_PERIOD = 1000;
+static constexpr tap::motor::MotorId MOTOR_ID_1 = tap::motor::MOTOR1;
+static constexpr tap::motor::MotorId MOTOR_ID_2 = tap::motor::MOTOR2;
+static constexpr tap::motor::MotorId MOTOR_ID_3 = tap::motor::MOTOR3;
+static constexpr tap::motor::MotorId MOTOR_ID_4 = tap::motor::MOTOR4;
+static constexpr tap::can::CanBus CAN_BUS = tap::can::CanBus::CAN_BUS1;
+static constexpr int DESIRED_RPM = 1000;
+
+tap::motor::DjiMotor motor1(src::DoNotUse_getDrivers(), MOTOR_ID_1, CAN_BUS, false, "cool motor_1");
+tap::motor::DjiMotor motor2(src::DoNotUse_getDrivers(), MOTOR_ID_2, CAN_BUS, false, "cool motor_2");
+tap::motor::DjiMotor motor3(src::DoNotUse_getDrivers(), MOTOR_ID_3, CAN_BUS, false, "cool motor_3");
+tap::motor::DjiMotor motor4(src::DoNotUse_getDrivers(), MOTOR_ID_4, CAN_BUS, false, "cool motor_4");
+
+tap::communication::serial::Remote::Channel right_ver = tap::communication::serial::Remote::Channel::RIGHT_VERTICAL;
+tap::communication::serial::Remote::Channel left_ver = tap::communication::serial::Remote::Channel::LEFT_VERTICAL;
+tap::communication::serial::Remote::Channel right_hor = tap::communication::serial::Remote::Channel::RIGHT_HORIZONTAL;
+tap::communication::serial::Remote::Channel left_hor = tap::communication::serial::Remote::Channel::LEFT_HORIZONTAL;
+
+
+tap::arch::PeriodicMilliTimer sendMotorTimeout(2);
+
 
 int main()
 {
@@ -37,40 +57,72 @@ int main()
 	 * Finally got this to work; just had issues with the function decalration.
 	 */
 
+
+
 	src::driversFunc drivers = src::DoNotUse_getDrivers;
 
     Board::initialize();
     drivers()->leds.init();
 	drivers()->can.initialize();
+	drivers()->remote.initialize();
 
-    bool aSet = true;
-
-	uint64_t gen_motor_torque = 1000;
+	motor1.initialize();
+	motor2.initialize();
+	motor3.initialize();
+	motor4.initialize();
 
     while (1)
     {
-		// Edited from the LED file. Will continue to edit as I get more comfortable.
-		// Looks like I will have to call the low-level message thingy somehow...
-		// Can't just pass a string.
-		uint8_t data[8];
-		data[0] = gen_motor_torque >> 8;
-		data[1] = gen_motor_torque & 0xFF;
-		data[2] = gen_motor_torque >> 8;
-		data[3] = gen_motor_torque & 0xFF;
-		data[4] = gen_motor_torque >> 8;
-		data[5] = gen_motor_torque & 0xFF;
-		data[6] = gen_motor_torque >> 8;
-		data[7] = gen_motor_torque & 0xFF;
+		// First, read the remote values.
+		drivers()->remote.read();
 
-		modm::can::Message mess = modm::can::Message(0, 12, gen_motor_torque);
 
-		drivers()->can.sendMessage(tap::can::CanBus::CAN_BUS2, mess);
 
-		/*
-        modm::delay_ms(LED_BLINK_PERIOD / 2);
-        drivers->leds.set(tap::gpio::Leds::A, !aSet);
-        aSet = !aSet;
-		*/
+        if (sendMotorTimeout.execute())
+        {
+            // pidController.runControllerDerivateError(DESIRED_RPM - motor.getShaftRPM(), 1);
+			// Now, with the remote values read, the stick values from the right only will be used to control the motors in a very basic manner.
+			if (drivers()->remote.getChannel(right_hor) >= 0.1) {
+				motor1.setDesiredOutput(DESIRED_RPM);
+				motor2.setDesiredOutput(DESIRED_RPM);
+				motor3.setDesiredOutput(-DESIRED_RPM);
+				motor4.setDesiredOutput(-DESIRED_RPM);
+			}
+
+			else if (drivers()->remote.getChannel(right_ver) >= 0.1) {
+				motor1.setDesiredOutput(-DESIRED_RPM);
+				motor2.setDesiredOutput(DESIRED_RPM);
+				motor3.setDesiredOutput(DESIRED_RPM);
+				motor4.setDesiredOutput(-DESIRED_RPM);
+			}
+
+			else if (drivers()->remote.getChannel(right_hor) <= -0.1) {
+				motor1.setDesiredOutput(-DESIRED_RPM);
+				motor2.setDesiredOutput(-DESIRED_RPM);
+				motor3.setDesiredOutput(DESIRED_RPM);
+				motor4.setDesiredOutput(DESIRED_RPM);
+			}
+
+			else if (drivers()->remote.getChannel(right_ver) <= -0.1) {
+				motor1.setDesiredOutput(DESIRED_RPM);
+				motor2.setDesiredOutput(-DESIRED_RPM);
+				motor3.setDesiredOutput(-DESIRED_RPM);
+				motor4.setDesiredOutput(DESIRED_RPM);
+			}
+
+			else { 
+				motor1.setDesiredOutput(0);
+				motor2.setDesiredOutput(0);
+				motor3.setDesiredOutput(0);
+				motor4.setDesiredOutput(0);
+			}
+
+
+            drivers()->djiMotorTxHandler.encodeAndSendCanData();
+        }
+
+        drivers()->canRxHandler.pollCanData();
+        modm::delay_us(10);
     }
     return 0;
 }
