@@ -22,6 +22,8 @@
 
 #include "drivers_singleton.hpp"
 
+#include <cmath>
+
 static constexpr uint32_t LED_BLINK_PERIOD = 1000;
 static constexpr tap::motor::MotorId MOTOR_ID_1 = tap::motor::MOTOR1;
 static constexpr tap::motor::MotorId MOTOR_ID_2 = tap::motor::MOTOR2;
@@ -75,7 +77,14 @@ int main()
     {
 		// First, read the remote values.
 		drivers()->remote.read();
-
+		
+		//Get values of remote x-y and store
+		float rightX = drivers()->remote.getChannel(right_hor);
+		float rightY = drivers()->remote.getChannel(right_hor);
+		
+		//Find desired intensity based on stick displacement
+		float intensity = sqrt(pow(rightX,2)+pow(rightY,2));
+		int setRPM = intensity*DESIRED_RPM;
 
 
         if (sendMotorTimeout.execute())
@@ -83,31 +92,31 @@ int main()
             // pidController.runControllerDerivateError(DESIRED_RPM - motor.getShaftRPM(), 1);
 			// Now, with the remote values read, the stick values from the right only will be used to control the motors in a very basic manner.
 			if (drivers()->remote.getChannel(right_hor) >= 0.1) {
-				motor1.setDesiredOutput(DESIRED_RPM);
-				motor2.setDesiredOutput(DESIRED_RPM);
-				motor3.setDesiredOutput(-DESIRED_RPM);
-				motor4.setDesiredOutput(-DESIRED_RPM);
+				motor1.setDesiredOutput(setRPM);
+				motor2.setDesiredOutput(setRPM);
+				motor3.setDesiredOutput(-setRPM);
+				motor4.setDesiredOutput(-setRPM);
 			}
 
 			else if (drivers()->remote.getChannel(right_ver) >= 0.1) {
-				motor1.setDesiredOutput(-DESIRED_RPM);
-				motor2.setDesiredOutput(DESIRED_RPM);
-				motor3.setDesiredOutput(DESIRED_RPM);
-				motor4.setDesiredOutput(-DESIRED_RPM);
+				motor1.setDesiredOutput(-setRPM);
+				motor2.setDesiredOutput(setRPM);
+				motor3.setDesiredOutput(setRPM);
+				motor4.setDesiredOutput(-setRPM);
 			}
 
 			else if (drivers()->remote.getChannel(right_hor) <= -0.1) {
-				motor1.setDesiredOutput(-DESIRED_RPM);
-				motor2.setDesiredOutput(-DESIRED_RPM);
-				motor3.setDesiredOutput(DESIRED_RPM);
-				motor4.setDesiredOutput(DESIRED_RPM);
+				motor1.setDesiredOutput(-setRPM);
+				motor2.setDesiredOutput(-setRPM);
+				motor3.setDesiredOutput(setRPM);
+				motor4.setDesiredOutput(setRPM);
 			}
 
 			else if (drivers()->remote.getChannel(right_ver) <= -0.1) {
-				motor1.setDesiredOutput(DESIRED_RPM);
-				motor2.setDesiredOutput(-DESIRED_RPM);
-				motor3.setDesiredOutput(-DESIRED_RPM);
-				motor4.setDesiredOutput(DESIRED_RPM);
+				motor1.setDesiredOutput(setRPM);
+				motor2.setDesiredOutput(-setRPM);
+				motor3.setDesiredOutput(-setRPM);
+				motor4.setDesiredOutput(setRPM);
 			}
 
 			else { 
