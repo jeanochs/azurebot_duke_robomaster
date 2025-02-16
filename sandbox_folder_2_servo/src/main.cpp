@@ -53,8 +53,8 @@ float prevRightY = 0.0f;
 std::vector<float> motorRPMs(float right_x, float right_y, int desiredRPM){
 	
 	//rotation direction corresponding to forwards and to the right
-	std::vector<float> vertical = {-1.0, 1.0, 1.0, -1.0};
-	std::vector<float> horizontal = {1.0, 1.0, -1.0, -1.0};
+	std::vector<float> vertical = {-1.0f, 1.0f, 1.0f, -1.0f};
+	std::vector<float> horizontal = {1.0f, 1.0f, -1.0f, -1.0f};
 
 	//initialize arrays to hold scaled components of each direction
 	std::vector<float> scaled_vertical(4);
@@ -82,9 +82,10 @@ int main()
      *      IO states and run the scheduler.
      */
 
-	/* Jalani Eanochs
-	 * Date 1/9/2025
-	 * Finally got this to work; just had issues with the function decalration.
+	/* Surya
+	 * Date 2/16/2025
+	 * Updated code to move in any direction, 
+	 * but unable to resolve issues w/ transform--why isn't it recognized as part of std namespace even when algorithm is included... 
 	 */
 
 
@@ -108,18 +109,18 @@ int main()
 		
 		//Get values of remote x-y and store
 		float rightX = drivers()->remote.getChannel(right_hor);
-		float rightY = drivers()->remote.getChannel(right_hor);
+		float rightY = drivers()->remote.getChannel(right_ver);
 				
-		//if remote input has changed
 		if(sendMotorTimeout.execute()){
 
+			//if remote input has changed
 			if(rightX != prevRightX || rightY != prevRightY){
-				std::vector<float> motorSpeeds = motorRPMs(rightX, rightY, DESIRED_RPM);
+				std::vector<float> setMotorRPMs = motorRPMs(rightX, rightY, DESIRED_RPM);
 
-				motor1.setDesiredOutput(motorSpeeds[0]);
-				motor2.setDesiredOutput(motorSpeeds[1]);
-				motor3.setDesiredOutput(motorSpeeds[2]);
-				motor4.setDesiredOutput(motorSpeeds[3]);
+				motor1.setDesiredOutput(setMotorRPMs[0]);
+				motor2.setDesiredOutput(setMotorRPMs[1]);
+				motor3.setDesiredOutput(setMotorRPMs[2]);
+				motor4.setDesiredOutput(setMotorRPMs[3]);
 
 				drivers()->djiMotorTxHandler.encodeAndSendCanData();
 			}
@@ -129,50 +130,6 @@ int main()
 		//update previous inputs for future logic
 		prevRightX = rightX;
 		prevRightY = rightY;
-
-
-        // if (sendMotorTimeout.execute())
-        // {
-        //     // pidController.runControllerDerivateError(DESIRED_RPM - motor.getShaftRPM(), 1);
-		// 	// Now, with the remote values read, the stick values from the right only will be used to control the motors in a very basic manner.
-		// 	if (drivers()->remote.getChannel(right_hor) >= 0.1) {
-		// 		motor1.setDesiredOutput(setRPM);
-		// 		motor2.setDesiredOutput(setRPM);
-		// 		motor3.setDesiredOutput(-setRPM);
-		// 		motor4.setDesiredOutput(-setRPM);
-		// 	}
-
-		// 	else if (drivers()->remote.getChannel(right_ver) >= 0.1) {
-		// 		motor1.setDesiredOutput(-setRPM);
-		// 		motor2.setDesiredOutput(setRPM);
-		// 		motor3.setDesiredOutput(setRPM);
-		// 		motor4.setDesiredOutput(-setRPM);
-		// 	}
-
-		// 	else if (drivers()->remote.getChannel(right_hor) <= -0.1) {
-		// 		motor1.setDesiredOutput(-setRPM);
-		// 		motor2.setDesiredOutput(-setRPM);
-		// 		motor3.setDesiredOutput(setRPM);
-		// 		motor4.setDesiredOutput(setRPM);
-		// 	}
-
-		// 	else if (drivers()->remote.getChannel(right_ver) <= -0.1) {
-		// 		motor1.setDesiredOutput(setRPM);
-		// 		motor2.setDesiredOutput(-setRPM);
-		// 		motor3.setDesiredOutput(-setRPM);
-		// 		motor4.setDesiredOutput(setRPM);
-		// 	}
-
-		// 	else { 
-		// 		motor1.setDesiredOutput(0);
-		// 		motor2.setDesiredOutput(0);
-		// 		motor3.setDesiredOutput(0);
-		// 		motor4.setDesiredOutput(0);
-		// 	}
-
-
-            
-        // }
 
         drivers()->canRxHandler.pollCanData();
         modm::delay_us(10);
