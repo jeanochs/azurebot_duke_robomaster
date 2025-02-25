@@ -135,6 +135,8 @@ int main()
 	motor3.initialize();
 	motor4.initialize();
 
+	std::vector<float> setMotorRPMs = {0.0f, 0.0f, 0.0f, 0.0f};
+
     while (1)
     {
 		// First, read the remote values.
@@ -150,15 +152,15 @@ int main()
 
 			//if remote input has changed
 			// if(rightX != prevRightX || rightY != prevRightY){
-				std::vector<float> setMotorRPMs = motorRPMs(rightX, rightY, DESIRED_RPM);
-
-				motor1.setDesiredOutput(setMotorRPMs[0]);
-				motor2.setDesiredOutput(setMotorRPMs[1]);
-				motor3.setDesiredOutput(setMotorRPMs[2]);
-				motor4.setDesiredOutput(setMotorRPMs[3]);
-
-				drivers()->djiMotorTxHandler.encodeAndSendCanData();
+			setMotorRPMs = comprehensiveMotorRPMs(rightX, rightY, leftX, DESIRED_RPM);
 			// }
+
+			motor1.setDesiredOutput(setMotorRPMs[0]);
+			motor2.setDesiredOutput(setMotorRPMs[1]);
+			motor3.setDesiredOutput(setMotorRPMs[2]);
+			motor4.setDesiredOutput(setMotorRPMs[3]);
+
+			drivers()->djiMotorTxHandler.encodeAndSendCanData();
 
 			// if(rightX != prevRightX || rightY != prevRightY || leftX != prevLeftX){
 			// 	std::vector<float> setMotorRPMs = comprehensiveMotorRPMs(rightX, rightY, leftX, DESIRED_RPM);
