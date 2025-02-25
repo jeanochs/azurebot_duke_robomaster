@@ -149,7 +149,7 @@ int main()
 		if(sendMotorTimeout.execute()){
 
 			//if remote input has changed
-			if(rightX != prevRightX || rightY != prevRightY){
+			// if(rightX != prevRightX || rightY != prevRightY){
 				std::vector<float> setMotorRPMs = motorRPMs(rightX, rightY, DESIRED_RPM);
 
 				motor1.setDesiredOutput(setMotorRPMs[0]);
@@ -158,7 +158,7 @@ int main()
 				motor4.setDesiredOutput(setMotorRPMs[3]);
 
 				drivers()->djiMotorTxHandler.encodeAndSendCanData();
-			}
+			// }
 
 			// if(rightX != prevRightX || rightY != prevRightY || leftX != prevLeftX){
 			// 	std::vector<float> setMotorRPMs = comprehensiveMotorRPMs(rightX, rightY, leftX, DESIRED_RPM);

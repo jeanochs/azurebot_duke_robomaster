@@ -33,7 +33,7 @@ import time
 import signal
 import tempfile
 import platform
-import telnetlib
+import telnetlib3
 import subprocess
 if __name__ == "__main__":
     import sys
