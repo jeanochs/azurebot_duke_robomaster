@@ -121,6 +121,11 @@ int main()
 	 * but unable to resolve issues w/ transform--why isn't it recognized as part of std namespace even when algorithm is included... 
 	 */
 
+	/* Surya
+	 * Date 2/24/2025
+	 * updated moveset and verified functionality: strafing and rotation work!
+	 */
+
 
 
 	src::driversFunc drivers = src::DoNotUse_getDrivers;
