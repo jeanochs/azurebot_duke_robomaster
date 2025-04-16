@@ -31,13 +31,20 @@ static constexpr tap::motor::MotorId MOTOR_ID_1 = tap::motor::MOTOR1;
 static constexpr tap::motor::MotorId MOTOR_ID_2 = tap::motor::MOTOR2;
 static constexpr tap::motor::MotorId MOTOR_ID_3 = tap::motor::MOTOR3;
 static constexpr tap::motor::MotorId MOTOR_ID_4 = tap::motor::MOTOR4;
+static constexpr tap::motor::MotorId MOTOR_ID_5 = tap::motor::MOTOR5;
+static constexpr tap::motor::MotorId MOTOR_ID_6 = tap::motor::MOTOR6;
 static constexpr tap::can::CanBus CAN_BUS = tap::can::CanBus::CAN_BUS1;
-static constexpr int DESIRED_RPM = 1000;
+static constexpr tap::can::CanBus TURRET_BUS = tap::can::CanBus::CAN_BUS2;
+static constexpr int DESIRED_RPM = 2000;
 
 tap::motor::DjiMotor motor1(src::DoNotUse_getDrivers(), MOTOR_ID_1, CAN_BUS, false, "cool motor_1");
 tap::motor::DjiMotor motor2(src::DoNotUse_getDrivers(), MOTOR_ID_2, CAN_BUS, false, "cool motor_2");
 tap::motor::DjiMotor motor3(src::DoNotUse_getDrivers(), MOTOR_ID_3, CAN_BUS, false, "cool motor_3");
 tap::motor::DjiMotor motor4(src::DoNotUse_getDrivers(), MOTOR_ID_4, CAN_BUS, false, "cool motor_4");
+
+// Motors controlled by the Type C 
+//tap::motor::DjiMotor motor5(src::DoNotUse_getDrivers(), MOTOR_ID_5, CAN_BUS, false, "cool motor_5");
+
 
 tap::communication::serial::Remote::Channel right_ver = tap::communication::serial::Remote::Channel::RIGHT_VERTICAL;
 tap::communication::serial::Remote::Channel left_ver = tap::communication::serial::Remote::Channel::LEFT_VERTICAL;
@@ -51,6 +58,10 @@ float prevRightX = 0.0f;
 float prevRightY = 0.0f;
 float prevLeftX = 0.0f;
 
+
+float control_turret(float left_x) {
+	return left_x * 10;
+}
 
 std::vector<float> motorRPMs(float right_x, float right_y, int desiredRPM){
 	
@@ -106,87 +117,67 @@ std::vector<float> comprehensiveMotorRPMs(float right_x, float right_y, float le
 	return ret;
 }
 
+class Turret_Query : public tap::can::CanRxListener {
+	public:
+		Turret_Query(src::Drivers* driver, uint32_t id, tap::can::CanBus cb) : tap::can::CanRxListener(driver, id, cb) {
+			p_driver = driver;
+			motor1.initialize();
+			motor2.initialize();
+			motor3.initialize();
+			motor4.initialize();
 
-int main()
-{
-    /*
-     * NOTE: We are using DoNotUse_getDrivers here because in the main
-     *      robot loop we must access the singleton drivers to update
-     *      IO states and run the scheduler.
-     */
+		
+		}
+		
+		void processMessage(const modm::can::Message& message) override {
+			rightX = message.data[0]/100;
+			rightY = message.data[1]/100;
+			leftX = message.data[2]/-100;
+			leftY = message.data[3]/100;
+			myMessage = message;
+		 }
 
-	/* Surya
-	 * Date 2/16/2025
-	 * Updated code to move in any direction, 
-	 * but unable to resolve issues w/ transform--why isn't it recognized as part of std namespace even when algorithm is included... 
-	 */
+		// Variables for the remote control. 
+		uint8_t rightX;
+		uint8_t rightY;
+		uint8_t leftX;
+		uint8_t leftY;
 
-	/* Surya
-	 * Date 2/24/2025
-	 * updated moveset and verified functionality: strafing and rotation work!
-	 */
+   	private:
+	 	 modm::can::Message myMessage;
+		 src::Drivers* p_driver;
+		 tap::motor::DjiMotor* main_motor;
 
+};
 
+int main() {
 
 	src::driversFunc drivers = src::DoNotUse_getDrivers;
 
     Board::initialize();
-    drivers()->leds.init();
 	drivers()->can.initialize();
-	drivers()->remote.initialize();
 
-	motor1.initialize();
-	motor2.initialize();
-	motor3.initialize();
-	motor4.initialize();
+	Turret_Query turret_listener = Turret_Query(drivers(), 0x1fe, TURRET_BUS);
+	turret_listener.attachSelfToRxHandler();
 
 	std::vector<float> setMotorRPMs = {0.0f, 0.0f, 0.0f, 0.0f};
 
     while (1)
     {
-		// First, read the remote values.
-		drivers()->remote.read();
 		
-		//Get values of remote x-y and store
-		float rightX = drivers()->remote.getChannel(right_hor);
-		float rightY = drivers()->remote.getChannel(right_ver);
-		float leftX = drivers()->remote.getChannel(left_hor);
+		if (sendMotorTimeout.execute()) {
 
-				
-		if(sendMotorTimeout.execute()){
-
-			//if remote input has changed
-			// if(rightX != prevRightX || rightY != prevRightY){
-			setMotorRPMs = comprehensiveMotorRPMs(rightX, rightY, leftX, DESIRED_RPM);
-			// }
+			drivers()->canRxHandler.pollCanData();
+			setMotorRPMs = comprehensiveMotorRPMs(turret_listener.rightX, turret_listener.rightY, turret_listener.leftX, DESIRED_RPM);
 
 			motor1.setDesiredOutput(setMotorRPMs[0]);
 			motor2.setDesiredOutput(setMotorRPMs[1]);
 			motor3.setDesiredOutput(setMotorRPMs[2]);
 			motor4.setDesiredOutput(setMotorRPMs[3]);
-
-			drivers()->djiMotorTxHandler.encodeAndSendCanData();
-
-			// if(rightX != prevRightX || rightY != prevRightY || leftX != prevLeftX){
-			// 	std::vector<float> setMotorRPMs = comprehensiveMotorRPMs(rightX, rightY, leftX, DESIRED_RPM);
-
-			// 	motor1.setDesiredOutput(setMotorRPMs[0]);
-			// 	motor2.setDesiredOutput(setMotorRPMs[1]);
-			// 	motor3.setDesiredOutput(setMotorRPMs[2]);
-			// 	motor4.setDesiredOutput(setMotorRPMs[3]);
-
-			// 	drivers()->djiMotorTxHandler.encodeAndSendCanData();
-			// }
-
 		}
 
-		//update previous inputs for future logic
-		prevRightX = rightX;
-		prevRightY = rightY;
-		prevLeftX = leftX;
+		drivers()->djiMotorTxHandler.encodeAndSendCanData();
 
-
-        drivers()->canRxHandler.pollCanData();
         modm::delay_us(10);
     }
     return 0;

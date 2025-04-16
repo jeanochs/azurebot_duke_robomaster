@@ -1,0 +1,13 @@
+anytree==2.12.1
+gitdb==4.0.12
+GitPython==3.1.44
+Jinja2==3.1.5
+lbuild==1.21.8
+lxml==5.3.1
+Markdown==3.7
+MarkupSafe==3.0.2
+pyelftools==0.32
+SCons==4.1.0
+setuptools==75.8.1
+six==1.17.0
+smmap==5.0.2
